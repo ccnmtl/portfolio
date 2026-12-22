@@ -24,6 +24,33 @@
 // -- This will overwrite an existing command --
 // Cypress.Commands.overwrite("visit", (originalFn, url, options) => { ... })
 
+// Load axe-core into the page under test
+Cypress.Commands.add('injectAxe', () => {
+    cy.readFile('node_modules/axe-core/axe.min.js', { log: false })
+        .then((source) => {
+            cy.window({ log: false }).then((win) => {
+                win.eval(source);
+            });
+        });
+});
+
+// Run axe against the page under test and fail on any violation
+Cypress.Commands.add('checkA11y', (context, options) => {
+    cy.window({ log: false })
+        .then((win) => win.axe.run(context || win.document, options || {}))
+        .then(({ violations }) => {
+            const summary = violations.map((violation) => {
+                const targets = violation.nodes
+                    .map((node) => node.target.join(' '))
+                    .join(', ');
+                return `${violation.id} (${violation.help}): ${targets}`;
+            });
+            assert.equal(
+                violations.length, 0,
+                ['accessibility violations', ...summary].join('\n'));
+        });
+});
+
 Cypress.Commands.add("clear_privacy_notice", () => {
     if (cy.get('body').then($body => {
         if ($body.find('#cu-privacy-notice-button').length > 0) {
