@@ -7,7 +7,8 @@ describe('Textual Index A11Y', function() {
     it('Tests a11y on default entry page', function() {
         cy.visit('/');
 
-        cy.get('#djHideToolBarButton').click();
+        // django-debug-toolbar renders inside a shadow DOM
+        cy.get('#djHideToolBarButton', { includeShadowDom: true }).click();
         cy.get('a').contains('Our Work').click();
         cy.title().should('contain', 'Our Work -- CTL Portfolio');
 
